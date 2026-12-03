@@ -1,0 +1,121 @@
+[
+  {
+    "command": "seed",
+    "file": "01-seed.json",
+    "expected": {
+      "status": "SEEDED"
+    }
+  },
+  {
+    "command": "tick",
+    "file": "02-tick.json",
+    "expected": {
+      "odorize": {
+        "concentration": "2",
+        "pump_after": {
+          "inventory": "90"
+        },
+        "retained_after": "20"
+      },
+      "custody": {
+        "accepted": "10",
+        "amount": "30",
+        "totals": {
+          "amount": "30"
+        },
+        "status": "ELIGIBLE"
+      }
+    }
+  },
+  {
+    "command": "tick",
+    "file": "03-tick.json",
+    "expected": {
+      "odorize": {
+        "concentration": null,
+        "pump_after": {
+          "inventory": "90"
+        },
+        "retained_after": "20"
+      },
+      "custody": {
+        "accepted": "0",
+        "amount": "0",
+        "totals": {
+          "amount": "30"
+        },
+        "status": "HELD"
+      },
+      "regulate": {
+        "unmet": "10",
+        "outlet_temperature": null,
+        "branches": {
+          "A": {
+            "status": "FROZEN",
+            "temperature": "282",
+            "flow": "0"
+          },
+          "B": {
+            "flow": "0"
+          }
+        }
+      }
+    }
+  },
+  {
+    "command": "tick",
+    "file": "04-tick.json",
+    "expected": {
+      "odorize": {
+        "concentration": null,
+        "pump_after": {
+          "inventory": "90"
+        },
+        "retained_after": "20"
+      },
+      "custody": {
+        "accepted": "0",
+        "amount": "0",
+        "totals": {
+          "amount": "30"
+        },
+        "status": "HELD"
+      },
+      "regulate": {
+        "unmet": "10",
+        "outlet_temperature": null,
+        "branches": {
+          "A": {
+            "status": "FROZEN",
+            "temperature": "300",
+            "flow": "0"
+          },
+          "B": {
+            "flow": "0"
+          }
+        }
+      }
+    }
+  },
+  {
+    "command": "tick",
+    "file": "05-tick.json",
+    "expected": {
+      "odorize": {
+        "concentration": "2",
+        "pump_after": {
+          "inventory": "80"
+        },
+        "retained_after": "20"
+      },
+      "custody": {
+        "accepted": "10",
+        "amount": "30",
+        "totals": {
+          "amount": "60"
+        },
+        "status": "ELIGIBLE"
+      }
+    }
+  }
+]

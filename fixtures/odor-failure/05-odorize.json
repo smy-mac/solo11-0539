@@ -1,0 +1,13 @@
+{
+  "scene_id": "odor-failure",
+  "event_id": "05-odorize",
+  "expected_version": 4,
+  "tick": 4,
+  "action": "step",
+  "quantity": 20,
+  "source": "synthetic training flow",
+  "pump": {
+    "action": "hold"
+  },
+  "refill": 0
+}

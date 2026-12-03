@@ -1,0 +1,7 @@
+{
+  "scene_id": "custody-alone",
+  "event_id": "01-seed",
+  "expected_version": 0,
+  "mode": "custody",
+  "model_version": 1
+}

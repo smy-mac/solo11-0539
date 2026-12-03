@@ -1,0 +1,9 @@
+{
+  "scene_id": "odor-failure",
+  "event_id": "01-seed",
+  "expected_version": 0,
+  "mode": "odorize",
+  "model_version": 1,
+  "inventory": 10,
+  "retained": 20
+}

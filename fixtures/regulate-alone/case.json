@@ -1,0 +1,71 @@
+[
+  {
+    "command": "seed",
+    "file": "01-seed.json",
+    "expected": {
+      "status": "SEEDED"
+    }
+  },
+  {
+    "command": "regulate",
+    "file": "02-regulate.json",
+    "expected": {
+      "regulate": {
+        "supply": "FULL",
+        "outlet_temperature": "290"
+      }
+    }
+  },
+  {
+    "command": "regulate",
+    "file": "03-regulate.json",
+    "expected": {
+      "regulate": {
+        "supply": "SHORT",
+        "unmet": "10"
+      }
+    }
+  },
+  {
+    "command": "regulate",
+    "file": "04-regulate.json",
+    "expected": {
+      "regulate": {
+        "branches": {
+          "A": {
+            "temperature": "294",
+            "status": "FROZEN"
+          }
+        }
+      }
+    }
+  },
+  {
+    "command": "regulate",
+    "file": "05-regulate.json",
+    "expected": {
+      "regulate": {
+        "supply": "FULL",
+        "outlet_temperature": "295"
+      }
+    }
+  },
+  {
+    "command": "regulate",
+    "file": "06-regulate.json",
+    "expected": {
+      "regulate": {
+        "branches": {
+          "A": {
+            "head_limit": "5",
+            "flow": "5"
+          },
+          "B": {
+            "flow": "5"
+          }
+        },
+        "outlet_temperature": "302"
+      }
+    }
+  }
+]

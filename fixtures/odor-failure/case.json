@@ -1,0 +1,73 @@
+[
+  {
+    "command": "seed",
+    "file": "01-seed.json",
+    "expected": {
+      "status": "SEEDED"
+    }
+  },
+  {
+    "command": "odorize",
+    "file": "02-odorize.json",
+    "expected": {
+      "odorize": {
+        "concentration": "1",
+        "pump_after": {
+          "inventory": "0"
+        },
+        "retained_after": "20",
+        "released": "20",
+        "reasons": [
+          "TANK_LIMIT"
+        ]
+      }
+    }
+  },
+  {
+    "command": "odorize",
+    "file": "03-odorize.json",
+    "expected": {
+      "odorize": {
+        "concentration": "1",
+        "pump_after": {
+          "inventory": "0"
+        },
+        "retained_after": "0",
+        "released": "20",
+        "reasons": [
+          "PUMP_FAULT"
+        ]
+      }
+    }
+  },
+  {
+    "command": "odorize",
+    "file": "04-odorize.json",
+    "expected": {
+      "odorize": {
+        "concentration": "0",
+        "pump_after": {
+          "inventory": "0"
+        },
+        "retained_after": "40",
+        "released": "0"
+      }
+    }
+  },
+  {
+    "command": "odorize",
+    "file": "05-odorize.json",
+    "expected": {
+      "odorize": {
+        "concentration": "2",
+        "pump_after": {
+          "inventory": "0"
+        },
+        "retained_after": "0",
+        "reasons": [
+          "TANK_EMPTY"
+        ]
+      }
+    }
+  }
+]

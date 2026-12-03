@@ -1,0 +1,24 @@
+{
+  "scene_id": "regulate-alone",
+  "event_id": "04-regulate",
+  "expected_version": 3,
+  "tick": 3,
+  "demand": 10,
+  "branches": {
+    "A": {
+      "inlet_pressure": 300,
+      "inlet_temperature": 290,
+      "ambient_temperature": 290,
+      "heat": 12,
+      "reset": true
+    },
+    "B": {
+      "inlet_pressure": 200,
+      "inlet_temperature": 310,
+      "ambient_temperature": 290,
+      "heat": 0,
+      "reset": false
+    }
+  },
+  "action": "step"
+}

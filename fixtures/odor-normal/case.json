@@ -1,0 +1,22 @@
+[
+  {
+    "command": "seed",
+    "file": "01-seed.json",
+    "expected": {
+      "status": "SEEDED"
+    }
+  },
+  {
+    "command": "odorize",
+    "file": "02-odorize.json",
+    "expected": {
+      "odorize": {
+        "concentration": "2",
+        "pump_after": {
+          "inventory": "90"
+        },
+        "retained_after": "20"
+      }
+    }
+  }
+]

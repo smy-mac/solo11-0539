@@ -1,0 +1,41 @@
+[
+  {
+    "command": "seed",
+    "file": "01-seed.json",
+    "expected": {
+      "status": "SEEDED"
+    }
+  },
+  {
+    "command": "custody",
+    "file": "02-custody.json",
+    "reject": "outside"
+  },
+  {
+    "command": "custody",
+    "file": "03-custody.json",
+    "reject": "outside"
+  },
+  {
+    "command": "custody",
+    "file": "04-custody.json",
+    "expected": {
+      "custody": {
+        "standard": "10",
+        "amount": "30",
+        "status": "ELIGIBLE"
+      }
+    }
+  },
+  {
+    "command": "custody",
+    "file": "05-custody.json",
+    "expected": {
+      "custody": {
+        "standard": "105/11",
+        "amount": "0",
+        "status": "HELD"
+      }
+    }
+  }
+]

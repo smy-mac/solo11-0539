@@ -1,0 +1,92 @@
+[
+  {
+    "command": "seed",
+    "file": "01-seed.json",
+    "expected": {
+      "status": "SEEDED"
+    }
+  },
+  {
+    "command": "tick",
+    "file": "02-tick.json",
+    "expected": {
+      "odorize": {
+        "concentration": "2",
+        "pump_after": {
+          "inventory": "90"
+        },
+        "retained_after": "20"
+      },
+      "custody": {
+        "accepted": "10",
+        "amount": "30",
+        "totals": {
+          "amount": "30"
+        },
+        "status": "ELIGIBLE"
+      },
+      "regulate": {
+        "branches": {
+          "A": {
+            "flow": "10"
+          },
+          "B": {
+            "flow": "0"
+          }
+        }
+      }
+    }
+  },
+  {
+    "command": "tick",
+    "file": "03-tick.json",
+    "expected": {
+      "odorize": {
+        "concentration": "1",
+        "pump_after": {
+          "inventory": "70"
+        },
+        "retained_after": "40"
+      },
+      "custody": {
+        "accepted": "0",
+        "amount": "0",
+        "totals": {
+          "amount": "30"
+        },
+        "status": "HELD"
+      },
+      "regulate": {
+        "branches": {
+          "A": {
+            "flow": "10"
+          },
+          "B": {
+            "flow": "10"
+          }
+        }
+      }
+    }
+  },
+  {
+    "command": "tick",
+    "file": "04-tick.json",
+    "expected": {
+      "odorize": {
+        "concentration": "2",
+        "pump_after": {
+          "inventory": "50"
+        },
+        "retained_after": "40"
+      },
+      "custody": {
+        "accepted": "20",
+        "amount": "60",
+        "totals": {
+          "amount": "90"
+        },
+        "status": "ELIGIBLE"
+      }
+    }
+  }
+]

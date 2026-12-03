@@ -1,0 +1,15 @@
+{
+  "scene_id": "meter-recovery",
+  "event_id": "04-custody",
+  "expected_version": 3,
+  "tick": 1,
+  "action": "revise",
+  "reading_revision": 2,
+  "reason": "synthetic review",
+  "reading": {
+    "volume": "99/20",
+    "pressure": 200,
+    "temperature": 300,
+    "trusted": true
+  }
+}

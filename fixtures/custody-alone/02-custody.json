@@ -1,0 +1,17 @@
+{
+  "scene_id": "custody-alone",
+  "event_id": "02-custody",
+  "expected_version": 1,
+  "tick": 1,
+  "action": "step",
+  "quantity": 10,
+  "supply": "FULL",
+  "source": "synthetic delivery",
+  "concentration": 2,
+  "reading": {
+    "volume": 8,
+    "pressure": 150,
+    "temperature": 375,
+    "trusted": true
+  }
+}
