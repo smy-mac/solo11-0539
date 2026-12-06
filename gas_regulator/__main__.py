@@ -12,7 +12,7 @@ def parser():
     cli.add_argument('--db', required=True)
     commands = cli.add_subparsers(dest='command', required=True)
     commands.add_parser('init')
-    for command in ('seed', 'tick'):
+    for command in ('seed', 'tick', 'book', 'extend'):
         commands.add_parser(command).add_argument('--file', required=True)
     for command in ('regulate', 'odorize', 'custody'):
         domain = commands.add_parser(command).add_subparsers(dest='verb', required=True)

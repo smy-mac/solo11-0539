@@ -100,11 +100,32 @@ def seed(value):
     return record(**fields)(value)
 
 
+def draw_list(value):
+    if not isinstance(value, list) or not 1 <= len(value) <= 6:
+        raise Rejected('expected 1 to 6 selectable draws')
+    result = [number(0, 20)(item) for item in value]
+    if len(set(result)) != len(result):
+        raise Rejected('duplicate draw')
+    return result
+
+
+order_expected = record(**reg_fields, **odor_fields, reading=reading)
+order_tick = record(min_volume=number(0, 20), draws=draw_list, expected=order_expected)
+
+
+def order_ticks(value):
+    if not isinstance(value, list) or not 1 <= len(value) <= 6:
+        raise Rejected('expected 1 to 6 order ticks')
+    return [order_tick(item) for item in value]
+
+
 def normalize(command, value):
     if not isinstance(value, dict):
         raise Rejected('expected JSON object')
     if command == 'seed':
         return seed(value)
+    if command in ('book', 'extend'):
+        return record(**common, ticks=order_ticks)(value)
     if command == 'tick':
         return record(**physical, **reg_fields, **odor_fields, reading=reading)(value)
     if command == 'regulate':

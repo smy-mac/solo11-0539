@@ -51,6 +51,9 @@ CREATE TABLE IF NOT EXISTS qualifications (
   PRIMARY KEY(scene,tick,reading_revision),
   FOREIGN KEY(scene,tick,reading_revision) REFERENCES readings(scene,tick,reading_revision)
 );
+CREATE TABLE IF NOT EXISTS orders (
+  scene TEXT PRIMARY KEY REFERENCES scenes(scene), data TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS adjustments (
   scene TEXT NOT NULL, tick INTEGER NOT NULL, reading_revision INTEGER NOT NULL, data TEXT NOT NULL,
   PRIMARY KEY(scene,tick,reading_revision),

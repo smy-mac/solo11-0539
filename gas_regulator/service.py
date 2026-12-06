@@ -1,7 +1,7 @@
 """Submit immutable event envelopes and commit domain work with their receipts."""
 import json
 
-from . import coordinator, custody, odorize, regulate
+from . import coordinator, custody, dose_schedule, odorize, regulate
 from .inputs import Rejected, normalize
 from .storage import pack, require_schema, scene_row, transaction
 
@@ -42,7 +42,7 @@ def submit(db, command, raw, checkpoint=ignore_checkpoint):
             next_tick = current['next_tick']
             result, next_tick = apply(db, current, command, payload, version, checkpoint)
             db.execute('UPDATE scenes SET version=?,next_tick=? WHERE scene=?', (version, next_tick, scene))
-        decision = result.get('custody', result.get('odorize', result.get('regulate', {})))
+        decision = result.get('custody', result.get('odorize', result.get('regulate', result.get('order', {}))))
         receipt = dict(scene_id=scene, event_id=event, version=version, next_tick=next_tick,
                        status=decision.get('status', decision.get('classification', decision.get('supply', 'SEEDED'))),
                        reasons=decision.get('reasons', []), tick=payload.get('tick'), **result)
@@ -54,6 +54,11 @@ def submit(db, command, raw, checkpoint=ignore_checkpoint):
 
 def apply(db, current, command, payload, version, checkpoint):
     scene, mode, next_tick = (current[k] for k in ('scene', 'mode', 'next_tick'))
+    if command in ('book', 'extend'):
+        if mode != 'joint':
+            raise Rejected('orders require a joint scene')
+        booking = dose_schedule.book if command == 'book' else dose_schedule.extend
+        return booking(db, scene, payload, next_tick), next_tick
     tick = payload['tick']
     revision = command == 'custody' and payload['action'] == 'revise'
     if revision:
@@ -67,7 +72,11 @@ def apply(db, current, command, payload, version, checkpoint):
     if tick != next_tick:
         raise Rejected('unexpected tick')
     if command == 'tick':
-        result = coordinator.tick(db, scene, tick, version, payload, checkpoint)
+        planned = dose_schedule.prepare(db, scene, tick, payload)
+        result = coordinator.tick(db, scene, tick, version, payload, checkpoint,
+                                  draw=None if planned is None else planned[0])
+        if planned is not None:
+            result['order'] = dose_schedule.commit(db, scene, planned)
     elif command == 'regulate':
         result = dict(regulate=regulate.step(db, scene, tick, payload))
     elif command == 'odorize':
@@ -84,5 +93,9 @@ def show(db, scene):
     with transaction(db, write=False):
         current = dict(scene_row(db, scene))
         events = db.execute('SELECT receipt FROM requests WHERE scene=? ORDER BY version', (scene,))
-        return dict(current, totals=custody.totals(db, scene),
-                    events=[json.loads(row[0]) for row in events])
+        result = dict(current, totals=custody.totals(db, scene),
+                      events=[json.loads(row[0]) for row in events])
+        order = dose_schedule.current(db, scene)
+        if order is not None:
+            result['order'] = order
+        return result
