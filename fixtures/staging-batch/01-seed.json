@@ -1,0 +1,10 @@
+{
+  "scene_id": "staging-batch",
+  "event_id": "01-seed",
+  "expected_version": 0,
+  "mode": "joint",
+  "model_version": 1,
+  "inventory": 100,
+  "retained": 20,
+  "staging": true
+}

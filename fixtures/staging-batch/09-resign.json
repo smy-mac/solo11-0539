@@ -1,0 +1,11 @@
+{
+  "scene_id": "staging-batch",
+  "event_id": "09-resign",
+  "expected_version": 6,
+  "tick": 6,
+  "action": "sign",
+  "first_tick": 1,
+  "last_tick": 1,
+  "capacity": 27,
+  "policy": "FIRST_BATCH_MIN"
+}

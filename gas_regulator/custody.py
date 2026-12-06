@@ -46,9 +46,13 @@ def qualify(config, evidence, reading):
                 accepted=str(accepted), amount=str(accepted * F(config['price'])))
 
 
-def step(db, scene, tick, version, reading, evidence, *, joint=False):
+def record_evidence(db, scene, tick, evidence, *, joint=False):
     db.execute('INSERT INTO delivery_evidence VALUES (?,?,?,?)',
                (scene, tick, tick if joint else None, pack(evidence)))
+
+
+def step(db, scene, tick, version, reading, evidence, *, joint=False):
+    record_evidence(db, scene, tick, evidence, joint=joint)
     return append(db, scene, tick, version, reading, evidence, 1, 'INITIAL', None)
 
 

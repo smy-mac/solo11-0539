@@ -7,7 +7,7 @@ from .inputs import Rejected, load
 from .service import show, submit
 
 
-JOINT_CASES = ('demand-step', 'freeze-reset', 'meter-recovery')
+JOINT_CASES = ('demand-step', 'freeze-reset', 'meter-recovery', 'staging-batch')
 CASES = JOINT_CASES + ('regulate-alone', 'odor-normal', 'odor-failure', 'custody-alone')
 FIXTURES = Path(__file__).resolve().parents[1] / 'fixtures'
 
@@ -19,6 +19,14 @@ def subset(actual, expected):
 
 
 def run_case(db, case):
+    # Rejected events leave no request rows, so a rerun cannot replay them;
+    # clear any prior copy of this scene and rebuild it deterministically.
+    db.execute('PRAGMA foreign_keys=OFF')
+    for table in ('requests', 'adjustments', 'qualifications', 'readings', 'delivery_evidence',
+                  'pickups', 'batch_members', 'batches', 'staging', 'odor_steps', 'branch_steps',
+                  'regulation', 'retention', 'pumps', 'meters', 'branches', 'scenes'):
+        db.execute(f'DELETE FROM {table} WHERE scene=?', (case,))
+    db.execute('PRAGMA foreign_keys=ON')
     directory = FIXTURES / case
     events = []
     for action in load(directory / 'case.json'):

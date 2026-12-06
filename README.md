@@ -12,7 +12,7 @@ python3 -B -m gas_regulator --db "$db" audit --scene meter-recovery --revision 4
 python3 -B -m unittest discover -s tests -v
 ```
 
-`demo --case all` 运行三个联合训练场景，也可各自指定 `demand-step`、`freeze-reset` 或 `meter-recovery`。独立演示名为 `regulate-alone`、`odor-normal`、`odor-failure` 和 `custody-alone`。演示在原库直接重跑，保留原回执及金额。`fixtures/<场景>/case.json` 列出动作顺序和预期值，编号文件可逐份提交。
+`demo --case all` 运行四个联合训练场景，也可各自指定 `demand-step`、`freeze-reset`、`meter-recovery` 或 `staging-batch`。独立演示名为 `regulate-alone`、`odor-normal`、`odor-failure` 和 `custody-alone`。演示在原库直接重跑，保留原回执及金额。`fixtures/<场景>/case.json` 列出动作顺序和预期值，编号文件可逐份提交。
 
 ```bash
 python3 -B -m gas_regulator --db "$db" seed --file fixtures/regulate-alone/01-seed.json
@@ -22,18 +22,33 @@ python3 -B -m gas_regulator --db "$db" odorize apply --file fixtures/odor-normal
 python3 -B -m gas_regulator --db "$db" seed --file fixtures/custody-alone/01-seed.json
 python3 -B -m gas_regulator --db "$db" custody apply --file fixtures/custody-alone/04-custody.json
 python3 -B -m gas_regulator --db "$db" tick --file fixtures/demand-step/02-tick.json
+python3 -B -m gas_regulator --db "$db" batch apply --file fixtures/staging-batch/05-sign.json
+python3 -B -m gas_regulator --db "$db" batch apply --file fixtures/staging-batch/07-pickup-head.json
 ```
+
+## 暂存、签批与提货
+
+联合场景建场时可显式提交 `"staging": true` 启用暂存（仅联合模式，缺省为关）。启用后每一拍仍按调压、泵罐、旧剂格的顺序留下完整物理实绩，但该拍只隔离成一格：不再产生逐拍签收量、金额、读数修订或差额账。暂存格的气量取调压实际合流量，剂量取本拍实际释放的旧剂质量（新抽剂量留给以后）。仅当供气足额且有正流量、读数获信且按温压折算的标准体积与合流量**精确相等**时才记为可入批（浓度越界也可暂存）；缺表 `MISSING_READING`、失信 `UNTRUSTED_READING`、量不符 `VOLUME_MISMATCH`、短供或零流 `SUPPLY_SHORT` 都保留物理实绩和原因，状态为 `HELD`。未启用暂存的场景完全沿用原逐拍报送与结算。
+
+`batch apply` 支持两个动作：
+
+- `sign`：给出已实报连续拍段 `first_tick`、`last_tick`、每批装车容量上限 `capacity`（正数）和可选 `policy`。段内每拍必须可入批且从未签过批，否则整单退回、不写任何批次。整段按**批数最少**的连续切分办理，每批至少一拍，标准体积之和不超容，且 `Σ释放质量 / Σ标准体积 ∈ [3/2, 5/2] mg/Sm³`（闭区间，分数精确计算）；整段找不到切法时保留全部暂存格，不能先签走其中一批。批数相同时的日常口径为 `FIRST_BATCH_MIN`（优先压小头批装量，便于短车先装）；另有 `MAX_BATCH_MIN`（优先压低最大一批装量）。回执 `first_batch` 直接给出头批绑定的格号和所需车型容量。
+- `pickup`：按 `batch_no` 报送装车，附车型 `vehicle` 与车容量 `capacity`。只有容量足够且尚未提走的整批才能成交，成交时按原单价 3 积分/Sm³ 记一次交付。容量不足拒收；换一张请求重提已交批拒收；原成功请求按事件键重放只取原回执，不重复记账。已签格在 `batch_members` 中逐格绑定，覆盖任一格的新签批一律拒绝。
+
+签好的批持久保留成员格号、体积、剂量与浓度；重开账簿后 `show` 的 `batch_ledger` 仍可追查每车实际领走哪几格，`audit` 重演包含暂存、批次、成员与提货全部表。
 
 ## 请求协议
 
 | 命令 | 公共信封以外的字段 |
 | --- | --- |
-| `seed` | `mode` 为 `joint`、`regulate`、`odorize`、`custody` 之一，`model_version` 为 `1`。联合与加臭模式额外提供 `inventory` [0,100] mL、`retained` [0,1000000] mg |
+| `seed` | `mode` 为 `joint`、`regulate`、`odorize`、`custody` 之一，`model_version` 为 `1`。联合与加臭模式额外提供 `inventory` [0,100] mL、`retained` [0,1000000] mg；联合模式可选布尔 `staging`，显式为 `true` 时启用暂存签批 |
 | `tick` | `tick`、`demand`、`branches`、`pump`、`refill`、`reading` |
 | `regulate apply` | `action: "step"`、`tick`、`demand`、`branches` |
 | `odorize apply` | `action: "step"`、`tick`、`quantity`、`source`、`pump`、`refill` |
 | `custody apply` 首读 | `action: "step"`、`tick`、`quantity`、`supply`、`concentration`、`source`、`reading` |
-| `custody apply` 更正 | `action: "revise"`、目标 `tick`、当前 `reading_revision`、`reason`、完整替换 `reading`。适用于联合与独立交接 |
+| `custody apply` 更正 | `action: "revise"`、目标 `tick`、当前 `reading_revision`、`reason`、完整替换 `reading`。适用于联合与独立交接，暂存场景不办理逐拍更正 |
+| `batch apply` 签批 | `action: "sign"`、`tick`（占版拍号）、`first_tick`、`last_tick`、`capacity`、可选 `policy`（`FIRST_BATCH_MIN` 缺省或 `MAX_BATCH_MIN`） |
+| `batch apply` 提货 | `action: "pickup"`、`tick`（占版拍号）、`batch_no`、`vehicle`、`capacity` |
 
 公共字段为 `scene_id`、`event_id`、`expected_version`。建场以版本 0 提交，获得版本 1，模式固定。每个接受的事件推进版本一次，只有物理拍推进 `next_tick`，拍号从 1 起至 1000。读数修订由 1 起算。版本、拍号、代次均用 JSON 整数。数值用 JSON 整数或十进制、分数字符串，约分后的分子绝对值和分母最高为百万。范围含端点，输出的精确派生值用约分字符串，未知数值用 `null`。
 

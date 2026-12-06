@@ -7,7 +7,7 @@ from pathlib import Path
 from .inputs import Rejected
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def pack(value):

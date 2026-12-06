@@ -1,0 +1,11 @@
+{
+  "scene_id": "staging-batch",
+  "event_id": "05-sign",
+  "expected_version": 4,
+  "tick": 4,
+  "action": "sign",
+  "first_tick": 1,
+  "last_tick": 3,
+  "capacity": 27,
+  "policy": "FIRST_BATCH_MIN"
+}

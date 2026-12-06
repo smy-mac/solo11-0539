@@ -1,0 +1,10 @@
+{
+  "scene_id": "staging-batch",
+  "event_id": "08-pickup-duplicate",
+  "expected_version": 6,
+  "tick": 6,
+  "action": "pickup",
+  "batch_no": 1,
+  "vehicle": "second-truck",
+  "capacity": 12
+}

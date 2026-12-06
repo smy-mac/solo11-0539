@@ -94,11 +94,16 @@ supply = choice('NO_DEMAND', 'FULL', 'SHORT')
 
 def seed(value):
     mode = choice('joint', 'regulate', 'odorize', 'custody')(value.get('mode'))
+    if not isinstance(value, dict):
+        raise Rejected('expected JSON object')
+    if mode != 'joint' and 'staging' in value:
+        raise Rejected('staging is only available for joint scenes')
     fields = dict(common, mode=choice(mode), model_version=model)
     if mode in ('joint', 'odorize'):
         fields.update(inventory=number(0, 100), retained=number(0, 1_000_000))
+    if mode == 'joint' and 'staging' in value:
+        fields.update(staging=boolean)
     return record(**fields)(value)
-
 
 def normalize(command, value):
     if not isinstance(value, dict):
@@ -123,6 +128,14 @@ def normalize(command, value):
             (result['supply'] == 'NO_DEMAND' and has_flow)):
             raise Rejected('inconsistent quantity, supply or concentration')
         return result
+    if command == 'batch' and value.get('action') == 'sign':
+        return record(**physical, action=choice('sign'), first_tick=integer(1, 1000),
+                      last_tick=integer(1, 1000), capacity=number(0, 30_000),
+                      policy=choice('FIRST_BATCH_MIN', 'MAX_BATCH_MIN'))(
+                          dict(value, policy=value.get('policy', 'FIRST_BATCH_MIN')))
+    if command == 'batch' and value.get('action') == 'pickup':
+        return record(**physical, action=choice('pickup'), batch_no=integer(1),
+                      vehicle=text, capacity=number(0, 30_000))(value)
     raise Rejected('unknown command')
 
 

@@ -1,0 +1,129 @@
+[
+  {
+    "command": "seed",
+    "file": "01-seed.json",
+    "expected": {
+      "status": "SEEDED"
+    }
+  },
+  {
+    "command": "tick",
+    "file": "02-tick.json",
+    "expected": {
+      "odorize": {
+        "concentration": "2",
+        "released": "20"
+      },
+      "custody": {
+        "status": "STAGED",
+        "staging": {
+          "eligible": true,
+          "volume": "10",
+          "mass": "20",
+          "concentration": "2",
+          "reasons": []
+        }
+      }
+    }
+  },
+  {
+    "command": "tick",
+    "file": "03-tick.json",
+    "expected": {
+      "odorize": {
+        "concentration": "4/3",
+        "released": "20"
+      },
+      "custody": {
+        "status": "STAGED",
+        "staging": {
+          "eligible": true,
+          "volume": "15",
+          "mass": "20",
+          "concentration": "4/3"
+        }
+      }
+    }
+  },
+  {
+    "command": "tick",
+    "file": "04-tick.json",
+    "expected": {
+      "odorize": {
+        "concentration": "5/2",
+        "released": "30"
+      },
+      "custody": {
+        "status": "STAGED",
+        "staging": {
+          "eligible": true,
+          "volume": "12",
+          "mass": "30"
+        }
+      }
+    }
+  },
+  {
+    "command": "batch",
+    "file": "05-sign.json",
+    "expected": {
+      "status": "SIGNED",
+      "batch": {
+        "policy": "FIRST_BATCH_MIN",
+        "batches": [
+          {
+            "batch_no": 1,
+            "ticks": [1],
+            "volume": "10",
+            "mass": "20",
+            "concentration": "2"
+          },
+          {
+            "batch_no": 2,
+            "ticks": [2, 3],
+            "volume": "27",
+            "mass": "50",
+            "concentration": "50/27"
+          }
+        ],
+        "first_batch": {
+          "batch_no": 1,
+          "ticks": [1],
+          "volume": "10",
+          "required_vehicle": "10"
+        }
+      }
+    }
+  },
+  {
+    "command": "batch",
+    "file": "06-pickup-small.json",
+    "reject": "vehicle capacity is too small"
+  },
+  {
+    "command": "batch",
+    "file": "07-pickup-head.json",
+    "expected": {
+      "status": "DELIVERED",
+      "batch": {
+        "batch_no": 1,
+        "ticks": [1],
+        "volume": "10",
+        "mass": "20",
+        "amount": "30",
+        "accepted": "10",
+        "vehicle": "covered-truck"
+      }
+    }
+  },
+  {
+    "command": "batch",
+    "file": "08-pickup-duplicate.json",
+    "reject": "already been picked up"
+  },
+  {
+    "command": "batch",
+    "file": "09-resign.json",
+    "reject": "already signed into a batch"
+  }
+]

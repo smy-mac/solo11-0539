@@ -14,7 +14,7 @@ def parser():
     commands.add_parser('init')
     for command in ('seed', 'tick'):
         commands.add_parser(command).add_argument('--file', required=True)
-    for command in ('regulate', 'odorize', 'custody'):
+    for command in ('regulate', 'odorize', 'custody', 'batch'):
         domain = commands.add_parser(command).add_subparsers(dest='verb', required=True)
         domain.add_parser('apply').add_argument('--file', required=True)
     commands.add_parser('show').add_argument('--scene', required=True)
