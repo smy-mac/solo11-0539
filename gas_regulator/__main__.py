@@ -4,7 +4,7 @@ import json
 import sqlite3
 from contextlib import closing
 
-from . import audit, demo, inputs, service, storage
+from . import audit, demo, dispatch, inputs, service, storage
 
 
 def parser():
@@ -17,6 +17,11 @@ def parser():
     for command in ('regulate', 'odorize', 'custody'):
         domain = commands.add_parser(command).add_subparsers(dest='verb', required=True)
         domain.add_parser('apply').add_argument('--file', required=True)
+    commands.add_parser('dispatch').add_argument('--file', required=True)
+    receipt_cli = commands.add_parser('dispatch-receipt')
+    receipt_cli.add_argument('--event', required=True)
+    dispatch_audit_cli = commands.add_parser('dispatch-audit')
+    dispatch_audit_cli.add_argument('--event')
     commands.add_parser('show').add_argument('--scene', required=True)
     audit_cli = commands.add_parser('audit')
     audit_cli.add_argument('--scene', required=True)
@@ -36,6 +41,17 @@ def execute(db, args):
         return dict(status='VERIFIED', cases=[demo.run_case(db, case) for case in cases])
     if command == 'show':
         return service.show(db, args.scene)
+    if command == 'dispatch':
+        try:
+            payload = inputs.load(args.file)
+        except OSError as exc:
+            raise inputs.Rejected(str(exc)) from exc
+        return dispatch.dispatch(db, payload)
+    if command == 'dispatch-receipt':
+        return dict(receipt=dispatch.dispatch_receipt(db, args.event),
+                    entries=dispatch.dispatch_entries(db, args.event))
+    if command == 'dispatch-audit':
+        return audit.dispatch_audit(db, args.event)
     if command == 'audit':
         return audit.audit(db, args.scene, args.revision)
     try:

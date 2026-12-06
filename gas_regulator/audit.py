@@ -13,6 +13,7 @@ PHYSICAL = {'regulation': 'tick', 'branch_steps': 'tick,branch', 'odor_steps': '
 READINGS = ('readings', 'qualifications', 'adjustments')
 CURRENT = {'scenes': 'scene', 'branches': 'branch', 'meters': 'scene',
            'pumps': 'scene', 'retention': 'scene'}
+DISPATCH_TABLES = {'dispatches': 'event', 'dispatch_entries': 'event,ordinal'}
 
 
 def entries(db, table, scene, revision, next_tick, current):
@@ -105,3 +106,76 @@ def audit(db, scene, revision):
                 return dict(report, status='MISMATCH', first_difference=mismatch)
         return dict(report, status='VERIFIED', next_tick=next_tick, totals=custody.totals(replay, scene),
                     deliveries=[dict(tick=r['tick'], **r['custody']) for r in receipts if 'custody' in r])
+
+
+def _dispatch_rows(db, table):
+    order = DISPATCH_TABLES[table]
+    rows = db.execute(f'SELECT * FROM {table} ORDER BY {order}').fetchall()
+    return unpack([dict(row) for row in rows])
+
+
+def dispatch_audit(db, event=None):
+    """Replay events in causal order and reconcile dispatch receipts and entries."""
+    from . import dispatch
+    require_schema(db)
+    with transaction(db, write=False), closing(connect(':memory:')) as replay:
+        initialize(replay)
+        owned = {row['scene_event']: row['event']
+                 for row in db.execute('SELECT event, scene_event FROM dispatch_entries')}
+        standalone = [row for row in db.execute('SELECT * FROM requests ORDER BY scene,version')
+                      if row['event'] not in owned]
+        dispatches = db.execute('SELECT * FROM dispatches ORDER BY event').fetchall()
+        ordered = [('request', row, db.execute(
+            'SELECT MIN(version) AS v FROM requests WHERE scene=? AND event=?',
+            (row['scene'], row['event'])).fetchone()['v']) for row in standalone]
+        for row in dispatches:
+            version = db.execute('SELECT MIN(version) FROM dispatch_entries WHERE event=?',
+                                 (row['event'],)).fetchone()[0]
+            ordered.append(('dispatch', row, version))
+        ordered.sort(key=lambda item: (item[2], item[0]))
+        for kind, row, _ in ordered:
+            try:
+                if kind == 'request':
+                    submit(replay, row['command'], json.loads(row['payload']))
+                else:
+                    dispatch.dispatch(replay, json.loads(row['payload']))
+            except (ValueError, TypeError) as exc:
+                field = f'{kind}s.{row["event"]}'
+                return dict(status='MISMATCH',
+                            first_difference=dict(field=field, actual=str(exc)))
+        for row in standalone:
+            expected = replay.execute('SELECT receipt FROM requests WHERE scene=? AND event=?',
+                                      (row['scene'], row['event'])).fetchone()[0]
+            mismatch = difference(json.loads(expected), json.loads(row['receipt']),
+                                  f'requests.{row["scene"]}/{row["event"]}')
+            if mismatch:
+                return dict(status='MISMATCH', first_difference=mismatch)
+        for row in dispatches:
+            replayed = replay.execute('SELECT receipt FROM dispatches WHERE event=?',
+                                      (row['event'],)).fetchone()[0]
+            mismatch = difference(json.loads(replayed), json.loads(row['receipt']),
+                                  f'dispatches.{row["event"]}')
+            if mismatch:
+                return dict(status='MISMATCH', first_difference=mismatch)
+        report = dict(status='VERIFIED',
+                      scenes=len({row['scene'] for row in
+                                  db.execute('SELECT DISTINCT scene FROM requests')}))
+        for table in DISPATCH_TABLES:
+            expected, actual = _dispatch_rows(replay, table), _dispatch_rows(db, table)
+            mismatch = difference(expected, actual, table)
+            if mismatch:
+                return dict(status='MISMATCH', first_difference=mismatch)
+        for scene in {row['scene'] for row in db.execute('SELECT DISTINCT scene FROM requests')}:
+            source = scene_row(db, scene)
+            replayed = scene_row(replay, scene)
+            for field in ('version', 'next_tick', 'mode', 'model_version'):
+                mismatch = difference(replayed[field], source[field], f'scenes.{scene}.{field}')
+                if mismatch:
+                    return dict(status='MISMATCH', first_difference=mismatch)
+        if event is not None:
+            row = db.execute('SELECT receipt FROM dispatches WHERE event=?', (event,)).fetchone()
+            if row is None:
+                raise Rejected('unknown dispatch event')
+            report['event'] = event
+            report['receipt'] = json.loads(row[0])
+        return report

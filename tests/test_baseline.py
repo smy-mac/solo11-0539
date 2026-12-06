@@ -52,7 +52,7 @@ class Baseline(unittest.TestCase):
             self.assertEqual(run.returncode, code, run.stderr + run.stdout)
             return json.loads(run.stdout)
 
-        self.assertEqual(cli('init')['schema_version'], 1)
+        self.assertEqual(cli('init')['schema_version'], 2)
         for case, command, status in [('regulate-alone', 'regulate', 'FULL'),
                                       ('odor-normal', 'odorize', 'IN_RANGE'),
                                       ('custody-alone', 'custody', 'ELIGIBLE')]:

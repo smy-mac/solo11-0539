@@ -90,6 +90,19 @@ physical = dict(common, tick=integer(1, 1000))
 step = dict(physical, action=choice('step'))
 quantity = number(0, 20)
 supply = choice('NO_DEMAND', 'FULL', 'SHORT')
+dispatch_terminal = record(scene_id=text, expected_version=integer(0), tick=integer(1, 1000),
+                           demand=number(1, 20), inlet_pressure=number(200, 400),
+                           ambient_temperature=number(250, 350), heat=number(0, 40),
+                           reset=boolean, pump=pump, refill=number(0, 100), reading=reading)
+
+
+def dispatch_terminals(items):
+    if not isinstance(items, list) or not 2 <= len(items) <= 6:
+        raise Rejected('expected between 2 and 6 terminal applications')
+    terminals = [dispatch_terminal(item) for item in items]
+    if len({item['scene_id'] for item in terminals}) != len(terminals):
+        raise Rejected('terminal scenes must be distinct')
+    return terminals
 
 
 def seed(value):
@@ -105,6 +118,9 @@ def normalize(command, value):
         raise Rejected('expected JSON object')
     if command == 'seed':
         return seed(value)
+    if command == 'dispatch':
+        return record(**common, policy=choice('coverage', 'concentrate'),
+                      branches=record(A=branch, B=branch), terminals=dispatch_terminals)(value)
     if command == 'tick':
         return record(**physical, **reg_fields, **odor_fields, reading=reading)(value)
     if command == 'regulate':

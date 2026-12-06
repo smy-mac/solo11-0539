@@ -22,6 +22,9 @@ python3 -B -m gas_regulator --db "$db" odorize apply --file fixtures/odor-normal
 python3 -B -m gas_regulator --db "$db" seed --file fixtures/custody-alone/01-seed.json
 python3 -B -m gas_regulator --db "$db" custody apply --file fixtures/custody-alone/04-custody.json
 python3 -B -m gas_regulator --db "$db" tick --file fixtures/demand-step/02-tick.json
+python3 -B -m gas_regulator --db "$db" dispatch --file dispatch-application.json
+python3 -B -m gas_regulator --db "$db" dispatch-receipt --event <事件号>
+python3 -B -m gas_regulator --db "$db" dispatch-audit --event <事件号>
 ```
 
 ## 请求协议
@@ -34,6 +37,9 @@ python3 -B -m gas_regulator --db "$db" tick --file fixtures/demand-step/02-tick.
 | `odorize apply` | `action: "step"`、`tick`、`quantity`、`source`、`pump`、`refill` |
 | `custody apply` 首读 | `action: "step"`、`tick`、`quantity`、`supply`、`concentration`、`source`、`reading` |
 | `custody apply` 更正 | `action: "revise"`、目标 `tick`、当前 `reading_revision`、`reason`、完整替换 `reading`。适用于联合与独立交接 |
+| `dispatch` | `policy` 为 `coverage` 或 `concentrate`、总站两路 `branches`、2–6 份 `terminals` 申请 |
+
+`dispatch` 的 `scene_id` 是独立 `regulate` 总站，`expected_version` 为其当前版本。每份 `terminals` 给出 `scene_id`、该联合末站的 `expected_version` 与 `tick`、正 `demand` [1,20]、共用的 `inlet_pressure`/`ambient_temperature`/`heat`/`reset`（两条支路同工况）、`pump`、`refill` 与 `reading`。末站入口温度由总站当拍合流温度代入，分送途中不计存气与温降。
 
 公共字段为 `scene_id`、`event_id`、`expected_version`。建场以版本 0 提交，获得版本 1，模式固定。每个接受的事件推进版本一次，只有物理拍推进 `next_tick`，拍号从 1 起至 1000。读数修订由 1 起算。版本、拍号、代次均用 JSON 整数。数值用 JSON 整数或十进制、分数字符串，约分后的分子绝对值和分母最高为百万。范围含端点，输出的精确派生值用约分字符串，未知数值用 `null`。
 
@@ -47,6 +53,8 @@ python3 -B -m gas_regulator --db "$db" tick --file fixtures/demand-step/02-tick.
 2. 泵期初在 `READY`、代次 1。先应用动作，再补液，再按实际气量放出旧剂并抽取新剂。库存上限 100 mL，密度 2 mg/mL，目标 2 mg/Sm³，每拍最多抽 20 mL。库存等于所需量时可抽空，报告和修复各推进代次。槽内旧格在有流时释放，新注入剂量进入下一有流拍。浓度为释放 mg 除以实际 Sm³，合格范围 [3/2,5/2] mg/Sm³，零流时质量原地滞留。
 3. 简化状态方程 `P × V / T` 恒定，压缩因子取 1。参考态 100 kPa、300 K，`Vₛ = V × P/100 × 300/T`。供气足额且有流、浓度合格、读数获信且 `|Vₛ−Q|≤1/10` 时可按 `Vₛ` 签收，单价 3 积分/Sm³。其余金额为零，状态为 `HELD` 或 `NO_DELIVERY`，保存所有适用原因。失信读数照样算出诊断量。更正复用原拍证据，追加新旧签收量和金额之差。
 4. SQLite `BEGIN IMMEDIATE` 将支路、泵罐、交接和回执放进同一事务。用同一事件键和等值载荷重发会返回原回执，改载荷会冲突。拒收输入回滚，合法停供和扣留均入账。`audit` 在内存从种子和有序事件重演，可指定场景的历史版本，校验持久分录并报告首个差异。金额合计同时展示最新资格之和与差额账之和。
+5. 分送实报（`dispatch`）以一座独立调压场景为总站、2–6 座联合场景为候选末站。每个非空末站组都在内存副本上试算：组内需求之和作为总站当拍需求，按第 1 条配流；总站必须足额，其合流温度再代入组内每座末站两条支路的入口温度，按联合拍顺序实配、释放旧剂、抽药并表量签收。组内每站须足额且签收标准体积与申请量精确相等，否则整组判负。试算只写内存副本，落选或失败的组不留锁闭、抽药或表账，所有组的结论与原因都进回执 `trials`。只有整组走通才过账：总站一次出流、所选末站各一次联合拍，连同可反查这些分录的 `dispatches`/`dispatch_entries` 回执在同一事务提交。办理口径 `coverage` 先比开站数、再比签收总量，`concentrate` 先比签收总量、再比开站数，平手按末站次序确定；两口径都以签收标准体积最大为前提。无任何非空组走通时退回申请（`RETURNED`），各场景拍号与版本不动，原信封可原样重报。
+6. 分送过账同样是幂等事件：同事件键等值载荷重发返回原回执（含 `RETURNED`），改载荷冲突；换事件键带着已用的总站版本再报，会因总站版本冲突被拒，同一出流不能改分给别站。`dispatch-receipt --event` 查回执与分录，`dispatch-audit [--event]` 按因果序在空库重演普通事件与分送事件，核对各场景实绩、回执和分送分录。
 
 手算示例：300 kPa 入口、310 K 气温、290 K 环境，候选温度 `310−8−2=300 K`。在实际气量 10 Sm³、旧格 20 mg 时浓度为 2。若下拍气量跃至 20 Sm³，浓度临时降至 1，随后新格 40 mg 生效，浓度恢复至 2。三拍签收金额为 30、0、60。冻堵路线依次签收、扣留、扣留、签收，金额合计 60。更正路线初始 30，失信追加 −30，可信量 `99/10` 时追加 `297/10`，续跑下一拍后累计 `597/10`。独立表读数 `22/3` m³、150 kPa、330 K 折算为 10 Sm³，换成 7 m³ 得 `105/11` 并扣留。
 

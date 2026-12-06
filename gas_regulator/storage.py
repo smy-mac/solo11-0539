@@ -7,7 +7,7 @@ from pathlib import Path
 from .inputs import Rejected
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def pack(value):
@@ -25,6 +25,17 @@ def initialize(db):
     with transaction(db):
         version = db.execute('PRAGMA user_version').fetchone()[0]
         if version == SCHEMA_VERSION:
+            return
+        if version == 1 and db.execute('SELECT name FROM sqlite_master LIMIT 1').fetchone():
+            statement = ''
+            for line in Path(__file__).with_name('dispatch_schema.sql').read_text(encoding='utf-8').splitlines():
+                statement += line + '\n'
+                if sqlite3.complete_statement(statement):
+                    db.execute(statement)
+                    statement = ''
+            if statement.strip():
+                raise sqlite3.OperationalError('incomplete dispatch schema statement')
+            db.execute(f'PRAGMA user_version={SCHEMA_VERSION}')
             return
         if version != 0 or db.execute('SELECT name FROM sqlite_master LIMIT 1').fetchone():
             raise Rejected(f'unknown database schema version {version}')
