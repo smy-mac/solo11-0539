@@ -1,0 +1,33 @@
+{
+  "scene_id": "contract-cover",
+  "event_id": "04-tick",
+  "expected_version": 3,
+  "tick": 2,
+  "demand": 10,
+  "branches": {
+    "A": {
+      "inlet_pressure": 300,
+      "inlet_temperature": 310,
+      "ambient_temperature": 290,
+      "heat": 0,
+      "reset": false
+    },
+    "B": {
+      "inlet_pressure": 300,
+      "inlet_temperature": 310,
+      "ambient_temperature": 290,
+      "heat": 0,
+      "reset": false
+    }
+  },
+  "pump": {
+    "action": "hold"
+  },
+  "refill": 0,
+  "reading": {
+    "volume": 5,
+    "pressure": 200,
+    "temperature": 300,
+    "trusted": true
+  }
+}

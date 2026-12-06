@@ -1,0 +1,96 @@
+[
+  {
+    "command": "seed",
+    "file": "01-seed.json",
+    "expected": {
+      "status": "SEEDED"
+    }
+  },
+  {
+    "command": "contract",
+    "file": "02-register.json",
+    "expected": {
+      "status": "REGISTERED"
+    }
+  },
+  {
+    "command": "tick",
+    "file": "03-tick.json",
+    "expected": {
+      "status": "ELIGIBLE",
+      "custody": {
+        "accepted": "10"
+      },
+      "cover": {
+        "vouchers": 0
+      }
+    }
+  },
+  {
+    "command": "tick",
+    "file": "04-tick.json",
+    "expected": {
+      "status": "ELIGIBLE",
+      "custody": {
+        "accepted": "10"
+      }
+    }
+  },
+  {
+    "command": "contract",
+    "file": "05-issue.json",
+    "expected": {
+      "status": "PARTIAL",
+      "basis": "EARLIEST_DEADLINE_FIRST_MAX_COUNT",
+      "totals": {
+        "issued": 2,
+        "unissued": 1,
+        "shortfall": "0"
+      }
+    }
+  },
+  {
+    "command": "contract",
+    "file": "06-collect.json",
+    "expected": {
+      "status": "COLLECTED",
+      "voucher_id": "甲",
+      "allocated": "10",
+      "shortfall": "0"
+    }
+  },
+  {
+    "command": "custody",
+    "file": "07-revise.json",
+    "expected": {
+      "status": "HELD",
+      "cover": {
+        "short": ["甲"],
+        "shortfall": "10"
+      }
+    }
+  },
+  {
+    "command": "tick",
+    "file": "08-tick.json",
+    "expected": {
+      "status": "ELIGIBLE",
+      "cover": {
+        "short": ["甲"],
+        "shortfall": "10"
+      }
+    }
+  },
+  {
+    "command": "custody",
+    "file": "09-revise.json",
+    "expected": {
+      "status": "ELIGIBLE",
+      "cover": {
+        "short": [],
+        "allocated": "20",
+        "shortfall": "0"
+      }
+    }
+  }
+]

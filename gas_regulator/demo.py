@@ -8,7 +8,8 @@ from .service import show, submit
 
 
 JOINT_CASES = ('demand-step', 'freeze-reset', 'meter-recovery')
-CASES = JOINT_CASES + ('regulate-alone', 'odor-normal', 'odor-failure', 'custody-alone')
+CASES = JOINT_CASES + ('contract-cover', 'regulate-alone', 'odor-normal', 'odor-failure',
+                       'custody-alone')
 FIXTURES = Path(__file__).resolve().parents[1] / 'fixtures'
 
 

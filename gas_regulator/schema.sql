@@ -56,3 +56,27 @@ CREATE TABLE IF NOT EXISTS adjustments (
   PRIMARY KEY(scene,tick,reading_revision),
   FOREIGN KEY(scene,tick,reading_revision) REFERENCES qualifications(scene,tick,reading_revision)
 );
+CREATE TABLE IF NOT EXISTS contracts (
+  scene TEXT NOT NULL REFERENCES scenes(scene), contract_id TEXT NOT NULL,
+  first_tick INTEGER NOT NULL, last_tick INTEGER NOT NULL, volume TEXT NOT NULL,
+  registered_version INTEGER NOT NULL, issued_version INTEGER, voucher_id TEXT,
+  PRIMARY KEY(scene,contract_id)
+);
+CREATE TABLE IF NOT EXISTS vouchers (
+  scene TEXT NOT NULL REFERENCES scenes(scene), voucher_id TEXT NOT NULL,
+  contract_id TEXT NOT NULL, volume TEXT NOT NULL,
+  issued_version INTEGER NOT NULL, collected_version INTEGER,
+  PRIMARY KEY(scene,voucher_id),
+  FOREIGN KEY(scene,contract_id) REFERENCES contracts(scene,contract_id)
+);
+CREATE TABLE IF NOT EXISTS voucher_states (
+  scene TEXT NOT NULL, voucher_id TEXT NOT NULL, version INTEGER NOT NULL, data TEXT NOT NULL,
+  PRIMARY KEY(scene,voucher_id,version),
+  FOREIGN KEY(scene,voucher_id) REFERENCES vouchers(scene,voucher_id)
+);
+CREATE TABLE IF NOT EXISTS contract_requests (
+  scene TEXT NOT NULL REFERENCES scenes(scene), request_key TEXT NOT NULL,
+  version INTEGER NOT NULL, command TEXT NOT NULL,
+  payload TEXT NOT NULL, receipt TEXT NOT NULL,
+  PRIMARY KEY(scene,request_key)
+);

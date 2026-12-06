@@ -1,0 +1,7 @@
+{
+  "scene_id": "contract-cover",
+  "event_id": "06-collect",
+  "expected_version": 5,
+  "action": "collect",
+  "voucher_id": "甲"
+}

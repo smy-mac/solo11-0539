@@ -1,0 +1,11 @@
+{
+  "scene_id": "contract-cover",
+  "event_id": "05-issue",
+  "expected_version": 4,
+  "action": "issue",
+  "contract_ids": [
+    "乙",
+    "甲",
+    "丙"
+  ]
+}

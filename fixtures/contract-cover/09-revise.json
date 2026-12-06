@@ -1,0 +1,15 @@
+{
+  "scene_id": "contract-cover",
+  "event_id": "09-revise",
+  "expected_version": 8,
+  "tick": 1,
+  "action": "revise",
+  "reading_revision": 2,
+  "reason": "handover restored",
+  "reading": {
+    "volume": 5,
+    "pressure": 200,
+    "temperature": 300,
+    "trusted": true
+  }
+}

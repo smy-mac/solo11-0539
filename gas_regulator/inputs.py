@@ -100,6 +100,41 @@ def seed(value):
     return record(**fields)(value)
 
 
+def list_of(check):
+    def validate(value):
+        if not isinstance(value, list):
+            raise Rejected('expected a JSON array')
+        return [check(item) for item in value]
+    return validate
+
+
+def contract_terms(value):
+    return record(contract_id=text, first_tick=integer(1, 1000),
+                  last_tick=integer(1, 1000), volume=number(0, 1_000_000))(value)
+
+
+def contract(value):
+    action = value.get('action')
+    if action == 'register':
+        result = record(**common, action=choice('register'),
+                        contracts=list_of(contract_terms))(value)
+        if not result['contracts']:
+            raise Rejected('expected at least one contract')
+        return result
+    if action == 'issue':
+        result = record(**common, action=choice('issue'), contract_ids=list_of(text))(value)
+        if not result['contract_ids']:
+            raise Rejected('expected at least one contract id')
+        return result
+    if action == 'collect':
+        return record(**common, action=choice('collect'), voucher_id=text)(value)
+    raise Rejected('unknown contract action')
+
+
+def cover(value):
+    return record(**common, action=choice('query'))(value)
+
+
 def normalize(command, value):
     if not isinstance(value, dict):
         raise Rejected('expected JSON object')
@@ -111,6 +146,10 @@ def normalize(command, value):
         return record(**step, **reg_fields)(value)
     if command == 'odorize':
         return record(**step, **odor_fields, quantity=quantity, source=text)(value)
+    if command == 'contract':
+        return contract(value)
+    if command == 'cover':
+        return cover(value)
     if command == 'custody' and value.get('action') == 'revise':
         return record(**physical, action=choice('revise'), reading_revision=integer(1),
                       reason=text, reading=reading)(value)

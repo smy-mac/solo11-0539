@@ -17,6 +17,10 @@ def parser():
     for command in ('regulate', 'odorize', 'custody'):
         domain = commands.add_parser(command).add_subparsers(dest='verb', required=True)
         domain.add_parser('apply').add_argument('--file', required=True)
+    domain = commands.add_parser('contract').add_subparsers(dest='verb', required=True)
+    for verb in ('register', 'issue', 'collect'):
+        domain.add_parser(verb).add_argument('--file', required=True)
+    commands.add_parser('cover').add_argument('--file', required=True)
     commands.add_parser('show').add_argument('--scene', required=True)
     audit_cli = commands.add_parser('audit')
     audit_cli.add_argument('--scene', required=True)

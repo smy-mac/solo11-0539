@@ -12,7 +12,7 @@ python3 -B -m gas_regulator --db "$db" audit --scene meter-recovery --revision 4
 python3 -B -m unittest discover -s tests -v
 ```
 
-`demo --case all` 运行三个联合训练场景，也可各自指定 `demand-step`、`freeze-reset` 或 `meter-recovery`。独立演示名为 `regulate-alone`、`odor-normal`、`odor-failure` 和 `custody-alone`。演示在原库直接重跑，保留原回执及金额。`fixtures/<场景>/case.json` 列出动作顺序和预期值，编号文件可逐份提交。
+`demo --case all` 运行三个联合训练场景，也可各自指定 `demand-step`、`freeze-reset` 或 `meter-recovery`。履约演示为 `contract-cover`，独立演示名为 `regulate-alone`、`odor-normal`、`odor-failure` 和 `custody-alone`。演示在原库直接重跑，保留原回执及金额。`fixtures/<场景>/case.json` 列出动作顺序和预期值，编号文件可逐份提交。
 
 ```bash
 python3 -B -m gas_regulator --db "$db" seed --file fixtures/regulate-alone/01-seed.json
@@ -34,6 +34,10 @@ python3 -B -m gas_regulator --db "$db" tick --file fixtures/demand-step/02-tick.
 | `odorize apply` | `action: "step"`、`tick`、`quantity`、`source`、`pump`、`refill` |
 | `custody apply` 首读 | `action: "step"`、`tick`、`quantity`、`supply`、`concentration`、`source`、`reading` |
 | `custody apply` 更正 | `action: "revise"`、目标 `tick`、当前 `reading_revision`、`reason`、完整替换 `reading`。适用于联合与独立交接 |
+| `contract register` | `action: "register"`、`contracts` 数组，每项 `contract_id`、`first_tick`、`last_tick`、`volume` |
+| `contract issue` | `action: "issue"`、`contract_ids` 数组 |
+| `contract collect` | `action: "collect"`、`voucher_id` |
+| `cover` | `action: "query"`，只读查账，仍按事件推进版本 |
 
 公共字段为 `scene_id`、`event_id`、`expected_version`。建场以版本 0 提交，获得版本 1，模式固定。每个接受的事件推进版本一次，只有物理拍推进 `next_tick`，拍号从 1 起至 1000。读数修订由 1 起算。版本、拍号、代次均用 JSON 整数。数值用 JSON 整数或十进制、分数字符串，约分后的分子绝对值和分母最高为百万。范围含端点，输出的精确派生值用约分字符串，未知数值用 `null`。
 
@@ -46,7 +50,9 @@ python3 -B -m gas_regulator --db "$db" tick --file fixtures/demand-step/02-tick.
 1. 每拍一分钟。支路压头为入口绝压减 200 kPa，每 10 kPa 支持 1 Sm³/min。先扣除 `2/25 × 压头` 与 `max(入口温度−环境温度,0)/10` 的温降，再采用候选出口温度判定热态。有需求和正压头时，低于 290 K 的就绪支路锁闭，恢复需要正压头、至少 295 K 和显式复位。在单路 10 Sm³/min 额定和相对上拍 10 Sm³/min 增量限制内，A 先于 B 分配。合流温度按实际流量加权，停流时为空。
 2. 泵期初在 `READY`、代次 1。先应用动作，再补液，再按实际气量放出旧剂并抽取新剂。库存上限 100 mL，密度 2 mg/mL，目标 2 mg/Sm³，每拍最多抽 20 mL。库存等于所需量时可抽空，报告和修复各推进代次。槽内旧格在有流时释放，新注入剂量进入下一有流拍。浓度为释放 mg 除以实际 Sm³，合格范围 [3/2,5/2] mg/Sm³，零流时质量原地滞留。
 3. 简化状态方程 `P × V / T` 恒定，压缩因子取 1。参考态 100 kPa、300 K，`Vₛ = V × P/100 × 300/T`。供气足额且有流、浓度合格、读数获信且 `|Vₛ−Q|≤1/10` 时可按 `Vₛ` 签收，单价 3 积分/Sm³。其余金额为零，状态为 `HELD` 或 `NO_DELIVERY`，保存所有适用原因。失信读数照样算出诊断量。更正复用原拍证据，追加新旧签收量和金额之差。
-4. SQLite `BEGIN IMMEDIATE` 将支路、泵罐、交接和回执放进同一事务。用同一事件键和等值载荷重发会返回原回执，改载荷会冲突。拒收输入回滚，合法停供和扣留均入账。`audit` 在内存从种子和有序事件重演，可指定场景的历史版本，校验持久分录并报告首个差异。金额合计同时展示最新资格之和与差额账之和。
+4. 履约凭证只认每个物理拍最新资格中的签收标准体积；没有签收的拍不能作底账，即使调压足额、表上有读数。合同登记工时窗口从首拍到末拍（含端点），窗口可在当前下一拍之后结束。拍量按精确数拆分，一张合同可由窗口内不相邻的拍共同支撑，单张合同足额才可签，一张合同一生只签一张凭证。一次签发可核一组待签合同，先保住既有凭证的足量支撑，再在可同时足额的方案中取张数最多的一组；同分时先签窗口最早关闭的合同。回执列出每张凭证用到的拍及用量、未签合同及原因（`INSUFFICIENT_SUPPORT` 或 `POLICY_TIEBREAK`）。窗口外的拍和未来的拍都不能参与。
+5. 凭证签发后可按编号领取一次，领取时必须仍足额，领取请求重发返回原回执。此后表量更正不回滚签发对象、面额和已领取事实，支撑拍只在原窗口内调换。每次新拍入账、读数更正或签发都会重算全部凭证：先给已领取的凭证补足或尽量补量，再给未领取的凭证分配余量。更正不会因凭证将短缺而被拒；新的底账、凭证支撑和欠量一起生效。只要还有签发过的凭证欠量，就不得再签新凭证。
+6. SQLite `BEGIN IMMEDIATE` 将支路、泵罐、交接、凭证和回执放进同一事务。用同一事件键和等值载荷重发会返回原回执，改载荷会冲突。拒收输入回滚，合法停供和扣留均入账。`audit` 在内存从种子和有序事件重演，可指定场景的历史版本，校验持久分录并报告首个差异。金额合计同时展示最新资格之和与差额账之和。
 
 手算示例：300 kPa 入口、310 K 气温、290 K 环境，候选温度 `310−8−2=300 K`。在实际气量 10 Sm³、旧格 20 mg 时浓度为 2。若下拍气量跃至 20 Sm³，浓度临时降至 1，随后新格 40 mg 生效，浓度恢复至 2。三拍签收金额为 30、0、60。冻堵路线依次签收、扣留、扣留、签收，金额合计 60。更正路线初始 30，失信追加 −30，可信量 `99/10` 时追加 `297/10`，续跑下一拍后累计 `597/10`。独立表读数 `22/3` m³、150 kPa、330 K 折算为 10 Sm³，换成 7 m³ 得 `105/11` 并扣留。
 
@@ -55,3 +61,5 @@ python3 -B -m gas_regulator --db "$db" tick --file fixtures/demand-step/02-tick.
 ## 范围
 
 首版固定一个交接口、双支路、一座泵罐、一格输运、单一参考态和固定单价。后续范围为支路间热源配额、多段管容与停流再启动、药剂批次有效含量交接、双泵切换与试泵量核销、双表对照交接、多组分状态折算、分时合同结算、分区表量平衡。
+
+履约场景口径：两拍各签收 10 Sm³，面对甲（仅第 1 拍）、乙（第 1 至第 3 拍）、丙（仅第 2 拍）三张各 10 Sm³ 的合同，按最早关窗优先取甲和丙；第 1 拍若失信，甲欠 10 Sm³，第 3 拍实收的 10 Sm³ 仍留在乙的窗口内，不会转送给未签合同。`show`、`audit` 与 `cover query` 都给出每张凭证的支撑拍、欠量、未签合同和采用依据 `EARLIEST_DEADLINE_FIRST_MAX_COUNT`。
