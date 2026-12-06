@@ -1,0 +1,122 @@
+[
+  {
+    "command": "seed",
+    "file": "01-seed.json",
+    "expected": {
+      "status": "SEEDED",
+      "topology": "header"
+    }
+  },
+  {
+    "command": "tick",
+    "file": "03-first.json",
+    "expected": {
+      "status": "ELIGIBLE",
+      "regulate": {
+        "outlet_pressure": "800/3",
+        "quantity": "20/3",
+        "supply": "FULL",
+        "branches": {
+          "A": {"status": "READY", "flow": "10/3"},
+          "B": {"status": "READY", "flow": "10/3"}
+        },
+        "header": {
+          "witness": ["260", "280"],
+          "compatible_points": ["800/3"],
+          "adopted_pressure": "800/3",
+          "adopted_quantity": "20/3",
+          "consistency": {"exact": true, "residual": "0"}
+        }
+      },
+      "odorize": {
+        "concentration": "2",
+        "released": "40/3",
+        "retained_after": "40/3",
+        "pump_after": {"inventory": "280/3"}
+      },
+      "custody": {
+        "status": "ELIGIBLE",
+        "standard": "20/3",
+        "accepted": "20/3",
+        "amount": "20",
+        "header_pressure": "800/3",
+        "meter_pressure": "800/3",
+        "totals": {"amount": "20"}
+      }
+    }
+  },
+  {
+    "command": "tick",
+    "file": "04-second.json",
+    "expected": {
+      "status": "HELD",
+      "regulate": {
+        "outlet_pressure": "800/3",
+        "quantity": "20/3",
+        "supply": "FULL",
+        "branches": {
+          "A": {"status": "READY", "flow": "10/3"},
+          "B": {"status": "READY", "flow": "10/3"}
+        },
+        "header": {
+          "witness": null,
+          "settle_basis": "PREVIOUS_TICK",
+          "start_pressure": "800/3",
+          "maintained": true,
+          "adopted_pressure": "800/3"
+        }
+      },
+      "odorize": {
+        "concentration": "2",
+        "released": "40/3",
+        "retained_after": "40/3",
+        "pump_after": {"inventory": "260/3"}
+      },
+      "custody": {
+        "status": "HELD",
+        "reasons": ["HEADER_PRESSURE_MISMATCH"],
+        "standard": "20/3",
+        "accepted": "0",
+        "amount": "0",
+        "header_pressure": "800/3",
+        "meter_pressure": "250",
+        "totals": {"amount": "20"}
+      }
+    }
+  },
+  {
+    "command": "tick",
+    "file": "05-third.json",
+    "expected": {
+      "status": "ELIGIBLE",
+      "regulate": {
+        "outlet_pressure": "800/3",
+        "quantity": "20/3"
+      },
+      "odorize": {
+        "concentration": "2",
+        "pump_after": {"inventory": "80"}
+      },
+      "custody": {
+        "status": "ELIGIBLE",
+        "accepted": "20/3",
+        "amount": "20",
+        "totals": {"amount": "40"}
+      }
+    }
+  },
+  {
+    "command": "custody",
+    "file": "06-revise-second.json",
+    "expected": {
+      "custody": {
+        "status": "ELIGIBLE",
+        "reasons": [],
+        "accepted": "20/3",
+        "amount": "20",
+        "delta": {"accepted": "20/3", "amount": "20"},
+        "totals": {"amount": "60"}
+      }
+    }
+  }
+]

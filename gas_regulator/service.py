@@ -1,7 +1,7 @@
 """Submit immutable event envelopes and commit domain work with their receipts."""
 import json
 
-from . import coordinator, custody, odorize, regulate
+from . import coordinator, custody, header, odorize, regulate
 from .inputs import Rejected, normalize
 from .storage import pack, require_schema, scene_row, transaction
 
@@ -34,7 +34,10 @@ def submit(db, command, raw, checkpoint=ignore_checkpoint):
                 odorize.initialize(db, scene, payload)
             if mode in ('joint', 'custody'):
                 custody.initialize(db, scene)
-            result = dict(mode=mode, model_version=payload['model_version'])
+            if payload.get('topology') == 'header':
+                header.initialize(db, scene, payload)
+            result = dict(mode=mode, model_version=payload['model_version'],
+                          topology=payload.get('topology', 'fixed'))
         else:
             current = scene_row(db, scene)
             if expected != current['version']:
@@ -85,4 +88,5 @@ def show(db, scene):
         current = dict(scene_row(db, scene))
         events = db.execute('SELECT receipt FROM requests WHERE scene=? ORDER BY version', (scene,))
         return dict(current, totals=custody.totals(db, scene),
+                    header=header.current_state(db, scene),
                     events=[json.loads(row[0]) for row in events])

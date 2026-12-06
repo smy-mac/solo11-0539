@@ -7,7 +7,7 @@ from .inputs import Rejected, load
 from .service import show, submit
 
 
-JOINT_CASES = ('demand-step', 'freeze-reset', 'meter-recovery')
+JOINT_CASES = ('demand-step', 'freeze-reset', 'meter-recovery', 'header-manifold')
 CASES = JOINT_CASES + ('regulate-alone', 'odor-normal', 'odor-failure', 'custody-alone')
 FIXTURES = Path(__file__).resolve().parents[1] / 'fixtures'
 

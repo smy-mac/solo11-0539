@@ -1,0 +1,15 @@
+{
+  "scene_id": "header-manifold",
+  "event_id": "hm-06-revise-second",
+  "expected_version": 4,
+  "tick": 2,
+  "action": "revise",
+  "reading_revision": 1,
+  "reason": "header meter pressure reconciled to adopted P=800/3",
+  "reading": {
+    "volume": "5/2",
+    "pressure": "800/3",
+    "temperature": 300,
+    "trusted": true
+  }
+}

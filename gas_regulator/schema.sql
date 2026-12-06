@@ -26,6 +26,10 @@ CREATE TABLE IF NOT EXISTS pumps (
 CREATE TABLE IF NOT EXISTS retention (
   scene TEXT PRIMARY KEY REFERENCES scenes(scene), mass TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS headers (
+  scene TEXT PRIMARY KEY REFERENCES scenes(scene),
+  config TEXT NOT NULL, state TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS odor_steps (
   scene TEXT NOT NULL REFERENCES scenes(scene), tick INTEGER NOT NULL, data TEXT NOT NULL,
   PRIMARY KEY(scene,tick)

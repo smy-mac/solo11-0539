@@ -1,0 +1,10 @@
+{
+  "scene_id": "header-manifold",
+  "event_id": "hm-01-seed",
+  "expected_version": 0,
+  "mode": "joint",
+  "model_version": 1,
+  "topology": "header",
+  "inventory": 100,
+  "retained": "40/3"
+}

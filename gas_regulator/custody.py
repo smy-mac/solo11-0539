@@ -20,6 +20,7 @@ def qualify(config, evidence, reading):
     odor = classify(F(concentration) if concentration is not None else None)
     standard = error = None
     reasons = []
+    header_pressure = evidence.get('header_pressure')
     if evidence['supply'] == 'SHORT':
         reasons.append('SUPPLY_SHORT')
     if not quantity:
@@ -38,12 +39,19 @@ def qualify(config, evidence, reading):
             reasons.append('VOLUME_MISMATCH')
         if evidence['supply'] == 'NO_DEMAND' and standard > 0:
             reasons.append('NO_DEMAND_POSITIVE_READING')
+        # A header-scene receipt table is the manifold meter: its absolute
+        # pressure must equal the adopted shared header P, even when the
+        # temperature/pressure-compensated standard volume matches exactly.
+        if header_pressure is not None and F(reading['pressure']) != F(header_pressure):
+            reasons.append('HEADER_PRESSURE_MISMATCH')
     status = 'NO_DELIVERY' if evidence['supply'] == 'NO_DEMAND' else 'HELD' if reasons else 'ELIGIBLE'
     accepted = standard if status == 'ELIGIBLE' else F(0)
     return dict(status=status, reasons=reasons, concentration_class=odor,
                 standard=None if standard is None else str(standard),
                 error=None if error is None else str(error),
-                accepted=str(accepted), amount=str(accepted * F(config['price'])))
+                accepted=str(accepted), amount=str(accepted * F(config['price'])),
+                header_pressure=None if header_pressure is None else str(header_pressure),
+                meter_pressure=None if reading is None else str(F(reading['pressure'])))
 
 
 def step(db, scene, tick, version, reading, evidence, *, joint=False):

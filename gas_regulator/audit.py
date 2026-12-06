@@ -12,7 +12,7 @@ PHYSICAL = {'regulation': 'tick', 'branch_steps': 'tick,branch', 'odor_steps': '
             'delivery_evidence': 'tick'}
 READINGS = ('readings', 'qualifications', 'adjustments')
 CURRENT = {'scenes': 'scene', 'branches': 'branch', 'meters': 'scene',
-           'pumps': 'scene', 'retention': 'scene'}
+           'pumps': 'scene', 'retention': 'scene', 'headers': 'scene'}
 
 
 def entries(db, table, scene, revision, next_tick, current):

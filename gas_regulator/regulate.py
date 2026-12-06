@@ -15,9 +15,10 @@ def initialize(db, scene):
                     for name in ('A', 'B')])
 
 
-def allocate(config, previous, conditions, demand, remaining):
+def allocate(config, previous, conditions, demand, remaining, outlet_pressure=None):
     c = {key: F(value) for key, value in config.items()}
-    head = F(conditions['inlet_pressure']) - c['outlet_pressure']
+    outlet = F(outlet_pressure) if outlet_pressure is not None else c['outlet_pressure']
+    head = max(F(conditions['inlet_pressure']) - outlet, F(0))
     inlet, ambient, heat = (F(conditions[k]) for k in
                              ('inlet_temperature', 'ambient_temperature', 'heat'))
     pressure_loss = c['expansion'] * head
@@ -54,24 +55,43 @@ def allocate(config, previous, conditions, demand, remaining):
                 unmet=str(remaining - flow))
 
 
-def step(db, scene, tick, payload):
-    demand = remaining = F(payload['demand'])
+def build_aggregate(demand, results):
     heat_total = F(0)
-    results = {}
-    for row in db.execute('SELECT * FROM branches WHERE scene=? ORDER BY branch', (scene,)).fetchall():
-        name = row['branch']
-        entry = allocate(json.loads(row['config']), json.loads(row['state']),
-                         payload['branches'][name], demand, remaining)
-        results[name] = entry
+    remaining = demand
+    for entry in results.values():
         remaining = F(entry['unmet'])
         heat_total += F(entry['temperature']) * F(entry['flow'])
-        db.execute('UPDATE branches SET state=? WHERE scene=? AND branch=?',
-                   (pack({k: entry[k] for k in ('status', 'flow')}), scene, name))
     quantity = demand - remaining
     supply = 'NO_DEMAND' if not demand else 'SHORT' if remaining else 'FULL'
-    aggregate = dict(demand=str(demand), quantity=str(quantity), unmet=str(remaining), supply=supply,
-                     outlet_temperature=str(heat_total / quantity) if quantity else None)
+    return dict(demand=str(demand), quantity=str(quantity), unmet=str(remaining), supply=supply,
+                 outlet_temperature=str(heat_total / quantity) if quantity else None)
+
+
+def persist_tick(db, scene, tick, aggregate, results):
+    for name, entry in results.items():
+        db.execute('UPDATE branches SET state=? WHERE scene=? AND branch=?',
+                   (pack({k: entry[k] for k in ('status', 'flow')}), scene, name))
     db.execute('INSERT INTO regulation VALUES (?,?,?)', (scene, tick, pack(aggregate)))
     db.executemany('INSERT INTO branch_steps VALUES (?,?,?,?)',
                    [(scene, tick, name, pack(entry)) for name, entry in results.items()])
+
+
+def load_branch_accounts(db, scene):
+    configs, states = {}, {}
+    for row in db.execute('SELECT * FROM branches WHERE scene=? ORDER BY branch', (scene,)).fetchall():
+        configs[row['branch']] = json.loads(row['config'])
+        states[row['branch']] = json.loads(row['state'])
+    return configs, states
+
+
+def step(db, scene, tick, payload):
+    demand = remaining = F(payload['demand'])
+    results = {}
+    configs, states = load_branch_accounts(db, scene)
+    for name in ('A', 'B'):
+        entry = allocate(configs[name], states[name], payload['branches'][name], demand, remaining)
+        results[name] = entry
+        remaining = F(entry['unmet'])
+    aggregate = build_aggregate(demand, results)
+    persist_tick(db, scene, tick, aggregate, results)
     return dict(aggregate, branches=results)

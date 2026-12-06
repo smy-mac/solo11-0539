@@ -1,0 +1,33 @@
+{
+  "scene_id": "header-manifold",
+  "event_id": "hm-05-third",
+  "expected_version": 3,
+  "tick": 3,
+  "demand": "20/3",
+  "branches": {
+    "A": {
+      "inlet_pressure": 300,
+      "inlet_temperature": 295,
+      "ambient_temperature": 295,
+      "heat": 0,
+      "reset": false
+    },
+    "B": {
+      "inlet_pressure": 300,
+      "inlet_temperature": 295,
+      "ambient_temperature": 295,
+      "heat": 0,
+      "reset": false
+    }
+  },
+  "pump": {
+    "action": "hold"
+  },
+  "refill": 0,
+  "reading": {
+    "volume": "5/2",
+    "pressure": "800/3",
+    "temperature": 300,
+    "trusted": true
+  }
+}
